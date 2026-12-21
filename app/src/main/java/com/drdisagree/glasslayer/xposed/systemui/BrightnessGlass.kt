@@ -19,8 +19,11 @@ import java.lang.ref.WeakReference
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import kotlin.math.roundToInt
+import java.util.WeakHashMap
 
 object BrightnessGlass {
+
+    private val modifierToOriginal = WeakHashMap<Any, Any>()
 
     private const val SLIDER_DEFAULTS = "androidx.compose.material3.SliderDefaults"
     private const val SLIDER_COLORS_CLASS = "androidx.compose.material3.SliderColors"
@@ -108,9 +111,10 @@ object BrightnessGlass {
         } ?: return
 
         val passed = args[modifierIndex]
-        val original = passed ?: ComposeToolkit.emptyModifier ?: return
+        val original = passed?.let { modifierToOriginal[it] ?: it } ?: ComposeToolkit.emptyModifier ?: return
         try {
             ComposeModifiers.drawWithContent(original, drawer)?.let {
+                modifierToOriginal[it] = original
                 args[modifierIndex] = it
                 if (passed == null) ComposeToolkit.clearDefaultBit(method, args, modifierIndex)
             }

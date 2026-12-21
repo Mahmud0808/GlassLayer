@@ -30,6 +30,8 @@ import kotlin.math.roundToInt
 
 object MediaGlass {
 
+    private val modifierToOriginal = WeakHashMap<Any, Any>()
+
     private const val MEDIA_KT = "${SystemUiModule.PACKAGE}.media.remedia.ui.compose.MediaKt"
     private const val MEDIA_PANEL = "${SystemUiModule.PACKAGE}.media.controls.ui.controller.MediaControlPanel"
     private const val TRANSITION_LAYOUT = "${SystemUiModule.PACKAGE}.util.animation.TransitionLayout"
@@ -146,11 +148,15 @@ object MediaGlass {
         if (modifierIndex == -1) return
 
         val hasArt = args.firstOrNull()?.javaClass?.name?.endsWith(LOADED_ICON_SUFFIX) == true
-        val modifier = args[modifierIndex] ?: ComposeToolkit.emptyModifier ?: return
+        val modifier = args[modifierIndex]?.let { modifierToOriginal[it] ?: it } ?: ComposeToolkit.emptyModifier ?: return
+        args[modifierIndex] = modifier
         val shape = findShape(modifier) ?: return
         val drawer = ComposeModifiers.contentProxy("MediaGlass.draw") { drawScope -> drawMediaGlass(drawScope, shape, hasArt) } ?: return
         try {
-            ComposeModifiers.drawWithContent(modifier, drawer)?.let { args[modifierIndex] = it }
+            ComposeModifiers.drawWithContent(modifier, drawer)?.let {
+                modifierToOriginal[it] = modifier
+                args[modifierIndex] = it
+            }
         } catch (_: Throwable) {
         }
     }
