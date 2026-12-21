@@ -112,6 +112,7 @@ object QsOpenMotion {
     private val stackMatrices = WeakHashMap<View, Matrix>()
     private val movedViews = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
     private val mediaViews = Collections.newSetFromMap(WeakHashMap<View, Boolean>())
+    private val wrappedToStock = WeakHashMap<Any, Any>()
     private val headers = Collections.newSetFromMap(WeakHashMap<ViewGroup, Boolean>())
     private val location = IntArray(2)
 
@@ -327,17 +328,21 @@ object QsOpenMotion {
     }
 
     private fun wrap(method: Method, args: Array<Any?>) {
-        if (!GlassConfig.qsMotionActive) return
         val index = method.parameterTypes.indexOfFirst { it.name == ComposeToolkit.MODIFIER_CLASS }
         if (index == -1) return
-        val stock = args[index] ?: return
+        val passed = args[index] ?: return
+        val stock = wrappedToStock[passed] ?: passed
+        args[index] = stock
+        if (!GlassConfig.qsMotionActive) return
         val base = companion ?: return
         val block = QsMotionBlock()
         val probe = ComposeModifiers.contentProxy(PROBE_TAG) { drawScope -> probe(drawScope, block) } ?: return
         val layer = ComposeToolkit.function1(LAYER_TAG) { scope -> scope?.let { applyLayer(it, block) }; Unit } ?: return
         val probed = ComposeModifiers.drawWithContent(base, probe) ?: return
         val layered = graphicsLayer?.invoke(null, probed, layer) ?: return
-        args[index] = thenMethod?.invoke(layered, stock) ?: return
+        val wrapped = thenMethod?.invoke(layered, stock) ?: return
+        wrappedToStock[wrapped] = stock
+        args[index] = wrapped
     }
 
     private fun resync() {
