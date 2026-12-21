@@ -731,7 +731,7 @@ object ComposeLiquidGlass : BackdropClient {
         if (!idle) return
         registered = false
         frame = null
-        frames.clear()
+        frames.replaceAll { _, kept -> kept.copy(blurred = null) }
         previousFrames.clear()
         lastFrameAt = 0L
         frameInterval = 0L
