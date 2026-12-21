@@ -119,6 +119,9 @@ object NotificationGlass {
         }
     }
 
+    private fun isHeadsUpRow(row: View?): Boolean = row != null &&
+        (row.call("isPinned") == true || row.call("isHeadsUpAnimatingAway") == true || row.field("mHeadsupDisappearRunning") == true)
+
     private fun rowSurface(pinned: Boolean, onKeyguard: Boolean): String = when {
         pinned -> PrefKeys.HEADS_UP
         onKeyguard -> PrefKeys.LOCKSCREEN_NOTIFICATIONS
@@ -130,7 +133,7 @@ object NotificationGlass {
         val drawableAlpha = (view.field("mDrawableAlpha") as? Number)?.toInt() ?: 255
         val row = view.parent as? View
 
-        val pinned = row?.call("isPinned") == true
+        val pinned = isHeadsUpRow(row)
         val onKeyguard = row?.field("mOnKeyguard") == true
         val surfaceKey = rowSurface(pinned, onKeyguard)
         val tintLevel = when (surfaceKey) {
@@ -277,8 +280,9 @@ object NotificationGlass {
         }
         if (row == null || !row.javaClass.name.endsWith(ROW_CLASS_SUFFIX)) return
         if (row.field("mOnKeyguard") == true && !GlassConfig.lockscreenNotificationsActive) return
-        if (row.call("isPinned") == true && !GlassConfig.headsUpActive) return
-        val surface = GlassConfig.surface(rowSurface(row.call("isPinned") == true, row.field("mOnKeyguard") == true))
+        val headsUp = isHeadsUpRow(row)
+        if (headsUp && !GlassConfig.headsUpActive) return
+        val surface = GlassConfig.surface(rowSurface(headsUp, row.field("mOnKeyguard") == true))
 
         val rowRadii = (row.field("mBackgroundNormal") as? View)
             ?.field("mCornerRadii") as? FloatArray
